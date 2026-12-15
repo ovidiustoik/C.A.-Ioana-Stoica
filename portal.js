@@ -48,7 +48,10 @@ function parsePortal(xmlText) {
 }
 
 // Refuzul portalului (403 / pagină de protecție): nu insistăm cu alte cereri.
-const isBlocked = msg => /\b403\b|refuzat toate variantele/i.test(String(msg));
+const isBlocked = msg => /\b403\b/.test(String(msg));
+// Portalul limitează numărul de cereri (429): se așteaptă și se reia, ca în My Rejust.
+const isRateLimited = msg => /\b429\b|Too Many/i.test(String(msg));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function portalSearch(numar) {
   if (!portalAvailable()) throw new Error('Legătura cu portalul funcționează doar în aplicația desktop.');
@@ -59,9 +62,11 @@ async function portalSearch(numar) {
     const detaliu = String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
     const e = new Error(isBlocked(detaliu)
       ? 'Portalul instanțelor a refuzat interogarea automată (pagină de protecție anti-robot, eroarea 403). Nu ține de aplicație; încercați mai târziu sau consultați dosarul direct pe portal.just.ro.'
+      : isRateLimited(detaliu) ? 'Portalul cere o pauză între cereri (eroarea 429). Reîncercați peste un minut.'
       : detaliu);
     e.detaliu = detaliu;
     e.blocat = isBlocked(detaliu);
+    e.pauza = isRateLimited(detaliu);
     throw e;
   }
   return parsePortal(xml);
@@ -179,15 +184,23 @@ async function portalSyncAll({ quiet = false } = {}) {
   const tot = { termeneNoi: 0, solutiiNoi: 0 }, errors = [];
   let blocat = false;
   if (!quiet) toast(`Se actualizează ${plural2(list.length, 'dosar', 'dosare')} de pe portal…`);
-  for (const c of list) {
+  for (let i = 0, reincercari = 0; i < list.length; i++) {
+    const c = list[i];
     try {
       const st = await syncCase({ ...c }, { interactive: false });
       tot.termeneNoi += st.termeneNoi; tot.solutiiNoi += st.solutiiNoi;
+      reincercari = 0;
     } catch (err) {
-      errors.push(err.message);
+      // portalul cere o pauză (429): așteptăm 20, 40, ... secunde și reluăm același dosar (ca My Rejust)
+      if (err.pauza && reincercari < 5) {
+        reincercari++;
+        if (!quiet) toast(`Portalul cere o pauză; reiau în ${20 * reincercari} s (${i + 1}/${list.length})…`, 8000);
+        await sleep(20000 * reincercari); i--; continue;
+      }
+      errors.push(err.message); reincercari = 0;
       if (err.blocat) { blocat = true; break; } // protecția portalului: oprim, ca să nu agravăm blocarea
     }
-    await new Promise(r => setTimeout(r, 600)); // nu suprasolicităm portalul
+    if (i < list.length - 1) await sleep(600); // nu suprasolicităm portalul
   }
   _syncRunning = false;
   await setSetting('portalLastSync', today());

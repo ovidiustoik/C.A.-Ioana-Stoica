@@ -1,6 +1,6 @@
 'use strict';
 /* Aplicația desktop: o fereastră proprie care încarcă aplicația publicată pe GitHub Pages. */
-const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -69,18 +69,28 @@ function createWindow() {
 // și nu acceptă cereri din browser, de aceea cererea pleacă din aplicația desktop.
 const PORTAL_URL = process.env.CABINET_PORTAL_URL || 'http://portalquery.just.ro/query.asmx';
 const PORTAL_OPS = ['CautareDosare', 'CautareDosare2', 'CautareSedinte'];
+// Proxy-ul din setările Windows (ca System.Net.WebClient din My Rejust); fără proxy, cerere directă.
+async function proxyPentru(url) {
+  try {
+    const m = /^(?:PROXY|HTTP)\s+([^;\s]+)/i.exec(await session.defaultSession.resolveProxy(url));
+    if (!m) return null;
+    const [host, port] = m[1].split(':');
+    return { host, port: Number(port) || 80 };
+  } catch { return null; }
+}
+
 ipcMain.handle('portal-soap', async (e, op, body) => {
   if (!isApp(e.senderFrame?.url || '')) throw new Error('Cerere respinsă.');
   if (!PORTAL_OPS.includes(op) || typeof body !== 'string' || body.length > 20000) throw new Error('Operațiune nepermisă.');
-  // cerere simplă, cu aceleași antete ca programul local (fără antetele de browser ale Chromium)
+  // cerere simplă, cu aceleași antete ca My Rejust (fără antetele de browser ale Chromium)
   const data = Buffer.from(body, 'utf8');
   const u = new URL(PORTAL_URL);
+  const headers = { 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: `"portalquery.just.ro/${op}"`, 'Content-Length': data.length };
+  const proxy = u.protocol === 'http:' ? await proxyPentru(u.href) : null;
+  // prin proxy: cererea merge la proxy, cu adresa completă a portalului
+  const tinta = proxy ? { host: proxy.host, port: proxy.port, path: u.href, headers: { ...headers, Host: u.host } } : { hostname: u.hostname, port: u.port || undefined, path: u.pathname + u.search, headers };
   return new Promise((resolve, reject) => {
-    const req = require(u.protocol === 'https:' ? 'https' : 'http').request(u, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: `"portalquery.just.ro/${op}"`, 'Content-Length': data.length },
-      timeout: 30000,
-    }, res => {
+    const req = require(u.protocol === 'https:' ? 'https' : 'http').request({ ...tinta, method: 'POST', timeout: 100000 }, res => {
       const chunks = [];
       res.on('data', c => chunks.push(c));
       res.on('end', () => {
@@ -89,8 +99,8 @@ ipcMain.handle('portal-soap', async (e, op, body) => {
         else reject(new Error(`Portalul a răspuns cu eroarea ${res.statusCode} ${res.statusMessage || ''}`.trim()));
       });
     });
-    req.on('timeout', () => req.destroy(new Error('Portalul nu a răspuns în 30 de secunde.')));
-    req.on('error', err => reject(new Error('Portalul nu poate fi contactat: ' + err.message)));
+    req.on('timeout', () => req.destroy(new Error('Portalul nu a răspuns în 100 de secunde.')));
+    req.on('error', err => reject(new Error('Portalul nu poate fi contactat' + (proxy ? ` (prin proxy ${proxy.host}:${proxy.port})` : '') + ': ' + err.message)));
     req.end(data);
   });
 });
