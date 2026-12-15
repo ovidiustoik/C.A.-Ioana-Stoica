@@ -69,59 +69,39 @@ function FisierStatic($path) {
 }
 
 # ---- portal.just.ro ----
-# Se incearca, in ordine: cererea simpla (ca in My Rejust), aceeasi cerere cu identificare de program
-# (User-Agent) si varianta https. Prima care merge se retine pentru cererile urmatoare.
-try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
-$uaBrowser = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) CabinetStoica/1.3'
-$variante = @(@{url = $portal; ua = $null}, @{url = $portal; ua = $uaBrowser})
-if ($portal -like 'http://*') { $variante += @{url = ('https://' + $portal.Substring(7)); ua = $uaBrowser} }
-$script:variantaBuna = $null
-
-function PortalTrimite($v, [string]$action, [string]$body) {
-    $req = [Net.HttpWebRequest]::Create($v.url)
-    $req.Method = 'POST'
-    $req.ContentType = 'text/xml; charset=utf-8'
-    $req.Headers.Add('SOAPAction', "`"portalquery.just.ro/$action`"")
-    if ($v.ua) { $req.UserAgent = $v.ua }
-    $req.Timeout = 30000
-    $bytes = $utf8.GetBytes($body)
-    $req.ContentLength = $bytes.Length
-    $st = $req.GetRequestStream(); $st.Write($bytes, 0, $bytes.Length); $st.Close()
-    try { $res = $req.GetResponse() }
-    catch [Net.WebException] {
-        $res = $_.Exception.Response
-        if (-not $res) { return @{ok = $false; detaliu = $_.Exception.Message} }
-    }
-    $sr = New-Object IO.StreamReader($res.GetResponseStream(), $utf8)
-    $text = $sr.ReadToEnd(); $sr.Close()
-    $cod = [int]$res.StatusCode
-    $server = [string]$res.Headers['Server']
-    $res.Close()
-    if ($cod -ge 200 -and $cod -lt 300) { return @{ok = $true; text = $text} }
-    $fragment = (($text -replace '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
-    if ($fragment.Length -gt 160) { $fragment = $fragment.Substring(0, 160) + '...' }
-    $d = "eroarea $cod $($res.StatusDescription)"
-    if ($server) { $d += " (server: $server)" }
-    if ($fragment) { $d += " - $fragment" }
-    return @{ok = $false; detaliu = $d}
-}
-
+# Cererea se face exact ca in My Rejust (Just-Ovi), care preia datele pe acelasi calculator:
+# System.Net.WebClient, aceleasi antete, o singura cerere, fara limita de 30 de secunde
+# (WebClient asteapta 100 s si foloseste automat proxy-ul din setarile Windows).
+# Daca portalul cere pauza (eroarea 429), aplicatia asteapta si reia singura dosarul.
 function PortalCerere([string]$action, [string]$body) {
-    $lista = @()
-    if ($script:variantaBuna) { $lista += $script:variantaBuna }
-    $lista += $variante | Where-Object { $_ -ne $script:variantaBuna }
-    $erori = @()
-    foreach ($v in $lista) {
-        try { $r = PortalTrimite $v $action $body } catch { $r = @{ok = $false; detaliu = $_.Exception.Message} }
-        $eticheta = $v.url + $(if ($v.ua) { ' + User-Agent' } else { '' })
-        if ($r.ok) {
-            if ($script:variantaBuna -ne $v) { Write-Host "  Portal: merge varianta $eticheta" -ForegroundColor Green }
-            $script:variantaBuna = $v
-            return $r
-        }
-        $erori += "$eticheta -> $($r.detaliu)"
+    $wc = New-Object System.Net.WebClient
+    $wc.Encoding = $utf8
+    $wc.Headers.Add('Content-Type', 'text/xml; charset=utf-8')
+    $wc.Headers.Add('SOAPAction', "`"portalquery.just.ro/$action`"")
+    try {
+        return @{ok = $true; text = $wc.UploadString($portal, $body)}
     }
-    return @{ok = $false; mesaj = ('Portalul a refuzat toate variantele de cerere: ' + ($erori -join ' | '))}
+    catch {
+        $ex = $_.Exception
+        while ($ex.InnerException -and -not ($ex -is [Net.WebException])) { $ex = $ex.InnerException }
+        $cod = 502
+        $d = $ex.Message
+        if (($ex -is [Net.WebException]) -and $ex.Response) {
+            $res = $ex.Response
+            $cod = [int]$res.StatusCode
+            $text = ''
+            try { $sr = New-Object IO.StreamReader($res.GetResponseStream(), $utf8); $text = $sr.ReadToEnd(); $sr.Close() } catch {}
+            $fragment = (($text -replace '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
+            if ($fragment.Length -gt 160) { $fragment = $fragment.Substring(0, 160) + '...' }
+            $d = "eroarea $cod $($res.StatusDescription)"
+            $server = [string]$res.Headers['Server']
+            if ($server) { $d += " (server: $server)" }
+            if ($fragment) { $d += " - $fragment" }
+            $res.Close()
+        }
+        return @{ok = $false; cod = $cod; mesaj = "Portalul: $d"}
+    }
+    finally { $wc.Dispose() }
 }
 
 # Iconita "Cabinet Stoica" pe Desktop (doar daca nu exista deja)
@@ -215,7 +195,9 @@ try {
                 if ($r.ok) { SendText $ctx 200 'text/xml; charset=utf-8' $r.text }
                 else {
                     Write-Host ('  ' + $r.mesaj) -ForegroundColor Yellow
-                    SendText $ctx 502 'text/plain; charset=utf-8' $r.mesaj
+                    # 403 si 429 ajung la aplicatie ca atare (protectie / pauza ceruta de portal)
+                    $cod = if (@(403, 429) -contains $r.cod) { $r.cod } else { 502 }
+                    SendText $ctx $cod 'text/plain; charset=utf-8' $r.mesaj
                 }
             }
             elseif ($path -eq '/api/deschide' -and $verb -eq 'POST') {
