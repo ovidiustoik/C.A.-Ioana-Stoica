@@ -18,7 +18,8 @@ Aplicație web pentru organizarea activității cabinetului. Rulează în browse
 | **Contabilitate & ANAF** | Buton către SPV ANAF și Ghișeul.ro; evidența obligațiilor și notificărilor din SPV, introduse automat în calendar și TO DO; registru simplu de încasări și plăți, cu export CSV pentru Excel. |
 | **Calcul termene** | Calculează ultima zi a unui termen procedural (art. 181 C.proc.civ.), cu prelungire peste zilele nelucrătoare, și îl poate adăuga în TO DO. |
 | **Contabilitate & ANAF** | Cabinet individual, neplătitor de TVA, partidă simplă: Registrul-jurnal de încasări și plăți (cod 14-1-1/b) cu nr. crt., document (fel, număr), încasări/plăți numerar și bancă, totaluri lunare, tipărire și CSV; sume în valută la cursul BNR din ultima zi bancară anterioară; plăți deductibile / nedeductibile / parțial; corectare prin stornare; facturi seria AVIS (de la 0002) cu XML e-Factura și încasare trecută automat în registru; termene (e-Factura 5 zile lucrătoare, CAA, Declarația unică); rezumat anual fără calcul de impozit. Reamintire de copie de siguranță pe fiecare pagină. |
-| **Instrumente** | Un singur meniu cu patru file: Taxă timbru & competență, Calcul cauțiune, Ajutor public judiciar, Calcul termene. |
+| **Instrumente** | Un singur meniu cu cinci file: Taxă timbru & competență, Calcul cauțiune, Ajutor public judiciar, Pensie de întreținere, Calcul termene. |
+| **Pensie de întreținere** | Plafoanele art. 529 alin. (2)–(3) C.civ.: până la 1/4 din venitul lunar net pentru un copil, 1/3 pentru 2, 1/2 pentru 3 sau mai mulți; toată întreținerea datorată (copii și alte persoane) cel mult 1/2 din venitul net. Ține cont de alți copii și de întreținerea deja stabilită, verifică o sumă propusă, text gata de copiat. |
 | **Taxă timbru & competență** | Taxa judiciară de timbru după O.U.G. nr. 80/2013 (text consolidat, inclusiv Legea nr. 268/2024, Legea nr. 199/2025 și RIL nr. 22/2025), verificată și cu planul de seminar INM: 113 obiecte non-penale (fără încuviințarea executării silite), inclusiv căile de atac (art. 23–26), cererile netaxabile și scutirile. Imobile: taxa la valoarea impozabilă sau, dacă e contestată/derizorie, la valoarea din **grila notarială Curtea de Argeș 2026** (calculator integrat: teren, apartament, casă), competența rămânând la valoarea impozabilă. Pentru fiecare obiect: competența generală, materială și teritorială, cu temeiul legal; pentru mai multe capete – total, competența pe întreaga cerere (art. 98, 99, 123 C.proc.civ.) și text gata de copiat. Punctele neconfirmate sunt marcate „de verificat”. Există și ca **aplicație separată** (vezi mai jos). |
 | **Calcul cauțiune** | Baremul art. 719 alin. (2)–(3) C.proc.civ. (10% până la 10.000 lei; 1.000 lei + 5%; 5.500 lei + 1%; 14.500 lei + 0,1%; 1.000 lei pentru obiect neevaluabil), aplicat și la art. 484, 507, 512 și 450; scutirea consumatorilor cu venituri de cel mult două salarii minime (Legea nr. 193/2000, O.U.G. nr. 58/2022); sechestrul și poprirea asigurătorie (art. 953). Text gata de copiat. |
 | **Ajutor public judiciar** | Verificarea condițiilor din O.U.G. nr. 51/2008: membrii familiei, vârsta, veniturile pe ultimele 2 luni, cheltuieli (medicale, copii, întreținere, locuință), costurile procesului; pragurile de 25% / 50% din salariul minim brut (Legea nr. 31/2023), plafonul anual (art. 7), aprecierea după art. 8 alin. (3), actele necesare și o propunere de dispozitiv. Pentru persoane juridice: facilitățile din art. 42–44 O.U.G. nr. 80/2013. |
@@ -58,13 +59,13 @@ Fiecare variantă își păstrează datele separat (sunt „browsere” diferite
 
 ## Aplicația separată „Taxă de timbru & competență”
 
-Aceleași calculatoare (taxă de timbru & competență, cauțiune, ajutor public judiciar), fără nimic din cabinet (fără dosare, clienți sau date personale) – pentru grefă sau colegi.
+Aceleași calculatoare (taxă de timbru & competență, cauțiune, ajutor public judiciar, pensie de întreținere), fără nimic din cabinet (fără dosare, clienți sau date personale) – pentru grefă sau colegi.
 
 - **Instalare pe Windows:** [Instalare-Taxa-timbru-competenta.exe](https://ovidiustoik.github.io/C.A.-Ioana-Stoica/calculator/Instalare-Taxa-timbru-competenta.exe) (≈190 KB). Se instalează doar pentru utilizatorul curent, fără drepturi de administrator, pune iconița pe Desktop și în meniul Start și se deschide într-o fereastră proprie (Edge sau Chrome în modul aplicație). Merge fără internet. Când apare o versiune nouă, aplicația afișează un anunț cu linkul de descărcare. Dezinstalare: *Setări → Aplicații* sau *Start → Taxă de timbru și competență → Dezinstalare*.
 - **Online / telefon:** https://ovidiustoik.github.io/C.A.-Ioana-Stoica/calculator/ – în Chrome/Edge: *Instalează aplicația*; pe Android: *Adaugă pe ecranul principal*. Se actualizează singură.
 - **Un singur fișier:** [Taxa-timbru-competenta.html](https://ovidiustoik.github.io/C.A.-Ioana-Stoica/calculator/Taxa-timbru-competenta.html) – se poate trimite pe e-mail sau stick și se deschide cu dublu-clic.
 
-**Actualizare după o modificare** în `taxa.js`, `competenta.js`, `grila.js`, `cautiune.js`, `apj.js` sau `style.css`: `python3 tools/construieste-calculator.py` refac pagina, fișierul unic, `versiune.json` și fișierul de instalare (cu `makensis`).
+**Actualizare după o modificare** în `taxa.js`, `competenta.js`, `grila.js`, `cautiune.js`, `apj.js`, `pensie.js` sau `style.css`: `python3 tools/construieste-calculator.py` refac pagina, fișierul unic, `versiune.json` și fișierul de instalare (cu `makensis`).
 
 ## Structură
 
@@ -79,6 +80,7 @@ Aceleași calculatoare (taxă de timbru & competență, cauțiune, ajutor public
 - `electron/`, `build/`: varianta Electron și iconițele (doamna Justiției)
 - `taxa.js`, `competenta.js`, `grila.js`: taxa de timbru, competența și grila notarială Curtea de Argeș 2026
 - `cautiune.js`, `apj.js`: calculul cauțiunii și verificarea ajutorului public judiciar
+- `pensie.js`: plafonul pensiei de întreținere (art. 529 C.civ.)
 - `contabilitate.js`: registrul-jurnal, termenele contabile, rezumatul anual, reamintirea copiei de siguranță
 - `fonturi/`, `imagini/`: fonturile (SIL Open Font License) și sigla balanței, ca pe www.avocatioanastoica.ro
 - `facturi.js`: facturile e-Factura (preluare din SPV, emitere XML CIUS-RO și PDF, legătura cu registrul), datele cabinetului din Geamantan și datele de acces websign
