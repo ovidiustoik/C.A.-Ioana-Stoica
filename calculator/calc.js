@@ -1,6 +1,6 @@
 'use strict';
 /* Aplicația separată „Taxă de timbru & competență”: aceeași logică ca în aplicația cabinetului
-   (taxa.js, competenta.js, grila.js, cautiune.js, apj.js, pensie.js), fără date despre dosare sau clienți. */
+   (taxa.js, competenta.js, grila.js, cautiune.js, apj.js, pensie.js, actualizare.js), fără date despre dosare sau clienți. */
 const VERSIUNE = '__VERSIUNE__';
 const PAGINA = 'https://ovidiustoik.github.io/C.A.-Ioana-Stoica/calculator/';
 
@@ -17,7 +17,7 @@ function toast(msg, ms = 2600) {
   toast._t = setTimeout(() => t.classList.remove('show'), Math.max(ms, String(msg).length * 55));
 }
 
-const PAGINI = [['taxa', 'Taxă timbru & competență', () => viewTaxa()], ['cautiune', 'Calcul cauțiune', () => viewCautiune()], ['apj', 'Ajutor public judiciar', () => viewApj()], ['pensie', 'Pensie de întreținere', () => viewPensie()]];
+const PAGINI = [['taxa', 'Taxă timbru & competență', () => viewTaxa()], ['cautiune', 'Calcul cauțiune', () => viewCautiune()], ['apj', 'Ajutor public judiciar', () => viewApj()], ['pensie', 'Pensie de întreținere', () => viewPensie()], ['actualizare', 'Actualizare & dobânzi', () => viewActualizare()]];
 
 function rerender() {
   const y = window.scrollY;
@@ -41,6 +41,9 @@ const ACT = {
   apjScoate: d => { AP.membri.splice(Number(d.i), 1); rerender(); },
   apjPreiaTaxa: () => apjPreiaTaxa(),
   apjCopiaza: async () => { try { await navigator.clipboard.writeText(apjText(apjCalcul())); toast('Text copiat.'); } catch { toast('Selectați textul și copiați-l cu Ctrl+C.'); } },
+  acCopiaza: async () => { try { await navigator.clipboard.writeText(acText(acCalcul())); toast('Text copiat.'); } catch { toast('Selectați textul și copiați-l cu Ctrl+C.'); } },
+  acAdaugaRata: () => acAdaugaRata(),
+  acScoateRata: d => acScoateRata(d.i),
   pensieCopiaza: async () => { try { await navigator.clipboard.writeText(pensieText(pensieCalcul())); toast('Text copiat.'); } catch { toast('Selectați textul și copiați-l cu Ctrl+C.'); } },
   grilaScoate: d => { GR.lista.splice(Number(d.i), 1); rerender(); },
   grilaFoloseste: () => grilaFoloseste(),
@@ -62,7 +65,7 @@ document.addEventListener('change', e => {
 document.addEventListener('toggle', e => { if (e.target.id === 'grila') GR.deschis = e.target.open; }, true);
 
 // Câmpurile calculatoarelor: atributul data-* → funcția care salvează valoarea
-const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)], ['pnv', (k, v) => pensieSet(k, v)]];
+const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)], ['pnv', (k, v) => pensieSet(k, v)], ['acv', (k, v) => acSet(k, v)], ['acr', (k, v) => acSetRata(k, v)]];
 
 document.addEventListener('input', e => {
   const leg = CALC_CAMPURI.map(([attr, set]) => [attr, e.target.dataset?.[attr], set]).find(([attr, key]) => key != null && !(attr === 'tx' && key === 'sel'));
