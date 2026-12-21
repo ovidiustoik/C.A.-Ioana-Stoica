@@ -1126,6 +1126,7 @@ const INSTRUMENTE = [
   ['cautiune', 'Calcul cauțiune', () => viewCautiune()],
   ['apj', 'Ajutor public judiciar', () => viewApj()],
   ['pensie', 'Pensie de întreținere', () => viewPensie()],
+  ['actualizare', 'Actualizare & dobânzi', () => viewActualizare()],
   ['termene', 'Calcul termene', () => viewTermCalc()],
 ];
 function viewInstrumente(tab) {
@@ -1150,6 +1151,7 @@ const ROUTES = {
   cautiune: [viewCautiune, 'Calcul cauțiune'],
   apj: [viewApj, 'Ajutor public judiciar'],
   pensie: [viewPensie, 'Pensie de întreținere'],
+  actualizare: [viewActualizare, 'Actualizare & dobânzi'],
   instrumente: [viewInstrumente, 'Instrumente'],
   linkuri: [viewLinks, 'Linkuri utile'],
   setari: [viewSettings, 'Setări & backup'],
@@ -1237,6 +1239,9 @@ const ACT = {
   editAcces: () => accesForm(),
   arataParola: () => { UI.arataParola = !UI.arataParola; rerender(); },
   grilaAdauga: () => grilaAdauga(),
+  acCopiaza: async () => { try { await navigator.clipboard.writeText(acText(acCalcul())); toast('Text copiat.'); } catch { toast('Selectați textul și copiați-l cu Ctrl+C.'); } },
+  acAdaugaRata: () => acAdaugaRata(),
+  acScoateRata: d => acScoateRata(d.i),
   pensieCopiaza: async () => { try { await navigator.clipboard.writeText(pensieText(pensieCalcul())); toast('Text copiat.'); } catch { toast('Selectați textul și copiați-l cu Ctrl+C.'); } },
   cautCopiaza: async () => { try { await navigator.clipboard.writeText(cautText(cautCalcul())); toast('Text copiat.'); } catch { toast('Selectați textul și copiați-l cu Ctrl+C.'); } },
   apjAdauga: () => apjAdauga(),
@@ -1496,7 +1501,7 @@ document.addEventListener('change', async e => {
 });
 
 // Câmpurile calculatoarelor (taxă, grilă, cauțiune, ajutor public judiciar): atributul data-* → funcția care salvează valoarea
-const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)], ['pnv', (k, v) => pensieSet(k, v)]];
+const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)], ['pnv', (k, v) => pensieSet(k, v)], ['acv', (k, v) => acSet(k, v)], ['acr', (k, v) => acSetRata(k, v)]];
 function calcLegatura(el) {
   for (const [attr, set] of CALC_CAMPURI) {
     const key = el.dataset?.[attr];

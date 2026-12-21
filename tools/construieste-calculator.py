@@ -7,7 +7,7 @@ Rezultă, în folderul calculator/:
   versiune.json                       – versiunea curentă (aplicația instalată verifică dacă a apărut una nouă)
   Instalare-Taxa-timbru-competenta.exe – fișierul de instalare pentru Windows (dacă există makensis)
 
-Se rulează după orice modificare în taxa.js, competenta.js, grila.js, cautiune.js, apj.js, pensie.js sau style.css:
+Se rulează după orice modificare în taxa.js, competenta.js, grila.js, cautiune.js, apj.js, pensie.js, actualizare.js sau style.css:
   python3 tools/construieste-calculator.py [versiune]      (implicit: data de azi, AAAA.LL.ZZ)
 """
 import base64, datetime, json, os, shutil, subprocess, sys
@@ -24,7 +24,7 @@ def script(cod):
     return '<script>\n' + cod.replace('</script', '<\\/script') + '\n</script>'
 
 icon = 'data:image/svg+xml;base64,' + base64.b64encode((RAD / 'icon.svg').read_bytes()).decode()
-scripturi = [citeste(f) for f in ('taxa.js', 'competenta.js', 'grila.js', 'cautiune.js', 'apj.js', 'pensie.js')]
+scripturi = [citeste(f) for f in ('taxa.js', 'competenta.js', 'grila.js', 'cautiune.js', 'apj.js', 'pensie.js', 'actualizare.js')]
 scripturi.append(citeste('calculator/calc.js').replace('__VERSIUNE__', versiune))
 pagina = (citeste('calculator/sablon.html')
           .replace('{{ICON}}', icon)
