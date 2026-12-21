@@ -65,7 +65,7 @@ document.addEventListener('change', e => {
 document.addEventListener('toggle', e => { if (e.target.id === 'grila') GR.deschis = e.target.open; }, true);
 
 // Câmpurile calculatoarelor: atributul data-* → funcția care salvează valoarea
-const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)], ['pnv', (k, v) => pensieSet(k, v)], ['acv', (k, v) => acSet(k, v)], ['acr', (k, v) => acSetRata(k, v)]];
+const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)], ['pnv', (k, v) => pensieSet(k, v)], ['acv', (k, v) => acSet(k, v)], ['acr', (k, v) => acSetRata(k, v)], ['acsursa', (k, v) => acSetSursa(v)]];
 
 document.addEventListener('input', e => {
   const leg = CALC_CAMPURI.map(([attr, set]) => [attr, e.target.dataset?.[attr], set]).find(([attr, key]) => key != null && !(attr === 'tx' && key === 'sel'));
