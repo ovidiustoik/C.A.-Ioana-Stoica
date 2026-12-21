@@ -1,6 +1,6 @@
 'use strict';
 /* Pagina „Calculatoare” de pe www.avocatioanastoica.ro: aceleași calculatoare ca în aplicația cabinetului
-   (taxa.js, competenta.js, grila.js, cautiune.js, apj.js), afișate în #calculatoare. */
+   (taxa.js, competenta.js, grila.js, cautiune.js, apj.js, pensie.js), afișate în #calculatoare. */
 const $ = (s, r = document) => r.querySelector(s);
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -15,7 +15,7 @@ function toast(msg, ms = 2600) {
   toast._t = setTimeout(() => t.classList.remove('show'), Math.max(ms, String(msg).length * 55));
 }
 
-const PAGINI = [['taxa', 'Taxă de timbru & competență', () => viewTaxa()], ['cautiune', 'Cauțiune', () => viewCautiune()], ['apj', 'Ajutor public judiciar', () => viewApj()]];
+const PAGINI = [['taxa', 'Taxă de timbru & competență', () => viewTaxa()], ['cautiune', 'Cauțiune', () => viewCautiune()], ['apj', 'Ajutor public judiciar', () => viewApj()], ['pensie', 'Pensie de întreținere', () => viewPensie()]];
 
 function rerender() {
   const loc = $('#calculatoare');
@@ -42,6 +42,7 @@ const ACT = {
   apjScoate: d => { AP.membri.splice(Number(d.i), 1); rerender(); },
   apjPreiaTaxa: () => apjPreiaTaxa(),
   apjCopiaza: () => copiaza(apjText(apjCalcul())),
+  pensieCopiaza: () => copiaza(pensieText(pensieCalcul())),
 };
 
 document.addEventListener('click', e => {
@@ -60,7 +61,7 @@ document.addEventListener('change', e => {
 document.addEventListener('toggle', e => { if (e.target.id === 'grila') GR.deschis = e.target.open; }, true);
 
 // Câmpurile calculatoarelor: atributul data-* → funcția care salvează valoarea
-const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)]];
+const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)], ['pnv', (k, v) => pensieSet(k, v)]];
 
 document.addEventListener('input', e => {
   if (!e.target.closest('#calculatoare')) return;
