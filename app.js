@@ -1501,7 +1501,7 @@ document.addEventListener('change', async e => {
 });
 
 // Câmpurile calculatoarelor (taxă, grilă, cauțiune, ajutor public judiciar): atributul data-* → funcția care salvează valoarea
-const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)], ['pnv', (k, v) => pensieSet(k, v)], ['acv', (k, v) => acSet(k, v)], ['acr', (k, v) => acSetRata(k, v)]];
+const CALC_CAMPURI = [['txv', (k, v) => { TX.vals[k] = v; }], ['tx', (k, v) => { if (k === 'q') TX.q = v; }], ['grv', (k, v) => grilaSet(k, v)], ['cav', (k, v) => cautSet(k, v)], ['apv', (k, v) => apjSet(k, v)], ['apm', (k, v) => apjSetMembru(k, v)], ['pnv', (k, v) => pensieSet(k, v)], ['acv', (k, v) => acSet(k, v)], ['acr', (k, v) => acSetRata(k, v)], ['acsursa', (k, v) => acSetSursa(v)]];
 function calcLegatura(el) {
   for (const [attr, set] of CALC_CAMPURI) {
     const key = el.dataset?.[attr];
